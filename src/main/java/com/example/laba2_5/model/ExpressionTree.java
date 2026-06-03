@@ -1,4 +1,5 @@
 package com.example.laba2_5.model;
+
 import java.util.*;
 
 public class ExpressionTree {
@@ -34,30 +35,23 @@ public class ExpressionTree {
 
             if (Character.isDigit(c) || c == '.') {
                 StringBuilder sb = new StringBuilder();
-                boolean hasDecimal = false; // флаг наличия десятичной точки
-                boolean hasDigit = false; // флаг, что была хотя бы одна цифра
+                boolean hasDecimal = false;
+                boolean hasDigit = false;
 
-                while (i < chars.length &&
-                        (Character.isDigit(chars[i]) || chars[i] == '.')) {
-
+                while (i < chars.length && (Character.isDigit(chars[i]) || chars[i] == '.')) {
                     if (chars[i] == '.') {
-                        if (hasDecimal) {
-                            return new ArrayList<>();
-                        }
+                        if (hasDecimal) return new ArrayList<>();
                         hasDecimal = true;
                     } else {
                         hasDigit = true;
                     }
-
                     sb.append(chars[i]);
                     i++;
                 }
                 i--;
 
                 String numberStr = sb.toString();
-                if (!hasDigit || // нет цифр вообще
-                        numberStr.endsWith(".") || // заканчивается точкой
-                        numberStr.equals(".")) { // только точка
+                if (!hasDigit || numberStr.endsWith(".") || numberStr.equals(".")) {
                     return new ArrayList<>();
                 }
 
@@ -70,14 +64,26 @@ public class ExpressionTree {
             } else if (c == '+') {
                 operations.add(new Operation(OperationType.ADD));
             } else if (c == '-') {
-                if (operations.isEmpty() ||
-                        operations.get(operations.size() - 1).getType() == OperationType.LEFT_PAREN || // последняя операция - открывающая скобка
-                        operations.get(operations.size() - 1).getType().toString().matches("ADD|SUBTRACT|MULTIPLY|POWER")) { // последняя операция - бинарный оператор
+                boolean isUnary = false;
+                if (operations.isEmpty()) {
+                    isUnary = true;
+                } else {
+                    OperationType lastType = operations.get(operations.size() - 1).getType();
+                    if (lastType == OperationType.LEFT_PAREN ||
+                            lastType == OperationType.ADD ||
+                            lastType == OperationType.SUBTRACT ||
+                            lastType == OperationType.MULTIPLY ||
+                            lastType == OperationType.POWER ||
+                            lastType == OperationType.ROOT) {
+                        isUnary = true;
+                    }
+                }
+                if (isUnary) {
                     operations.add(new Operation(OperationType.UNARY_MINUS));
                 } else {
                     operations.add(new Operation(OperationType.SUBTRACT));
                 }
-            } else if (c == '*') {
+            } else if (c == '*' || c == '×') {
                 operations.add(new Operation(OperationType.MULTIPLY));
             } else if (c == '^') {
                 operations.add(new Operation(OperationType.POWER));
@@ -92,7 +98,6 @@ public class ExpressionTree {
         return operations;
     }
 
-
     private List<Operation> infixToPostfix(List<Operation> operations) {
         List<Operation> output = new ArrayList<>();
         Stack<Operation> operators = new Stack<>();
@@ -102,56 +107,48 @@ public class ExpressionTree {
                 case NUMBER:
                     output.add(operation);
                     break;
-
                 case UNARY_MINUS:
+                case ROOT:
                     operators.push(operation);
                     break;
-
                 case ADD:
                 case SUBTRACT:
                 case MULTIPLY:
                 case POWER:
-                case ROOT:
                     while (!operators.isEmpty() &&
                             getPrecedence(operators.peek()) >= getPrecedence(operation) &&
                             !operators.peek().getType().equals(OperationType.LEFT_PAREN)) {
-                        output.add(operators.pop()); // перемещаем операторы из стека в выход
+                        output.add(operators.pop());
                     }
                     operators.push(operation);
                     break;
-
                 case LEFT_PAREN:
                     operators.push(operation);
                     break;
-
                 case RIGHT_PAREN:
                     while (!operators.isEmpty() &&
                             !operators.peek().getType().equals(OperationType.LEFT_PAREN)) {
                         output.add(operators.pop());
                     }
-                    operators.pop();
+                    if (!operators.isEmpty()) operators.pop();
                     break;
             }
         }
-
         while (!operators.isEmpty()) {
             output.add(operators.pop());
         }
-
         return output;
     }
 
-
     private int getPrecedence(Operation operation) {
         return switch (operation.getType()) {
-            case POWER, ROOT -> 4;
-            case UNARY_MINUS -> 3;
+            case POWER -> 4;
+            case UNARY_MINUS, ROOT -> 3;
             case MULTIPLY -> 2;
             case ADD, SUBTRACT -> 1;
             default -> 0;
         };
     }
-
 
     private ExpressionNode buildTree(List<Operation> postfix) {
         Stack<ExpressionNode> stack = new Stack<>();
@@ -159,21 +156,19 @@ public class ExpressionTree {
         for (Operation operation : postfix) {
             if (operation.getType() == OperationType.NUMBER) {
                 stack.push(new ExpressionNode(operation));
-            } else if (operation.getType() == OperationType.UNARY_MINUS) {
+            } else if (operation.getType() == OperationType.UNARY_MINUS || operation.getType() == OperationType.ROOT) {
                 ExpressionNode node = new ExpressionNode(operation, true);
-                node.setLeft(stack.pop());
+                if (!stack.isEmpty()) node.setLeft(stack.pop());
                 stack.push(node);
             } else {
                 ExpressionNode node = new ExpressionNode(operation);
-                node.setRight(stack.pop());
-                node.setLeft(stack.pop());
+                if (!stack.isEmpty()) node.setRight(stack.pop());
+                if (!stack.isEmpty()) node.setLeft(stack.pop());
                 stack.push(node);
             }
         }
-
         return stack.isEmpty() ? null : stack.pop();
     }
-
 
     public double evaluate() {
         if (!isValid || root == null) {
@@ -182,7 +177,6 @@ public class ExpressionTree {
         return evaluateNode(root);
     }
 
-
     private double evaluateNode(ExpressionNode node) {
         if (node == null) return 0;
 
@@ -190,8 +184,16 @@ public class ExpressionTree {
             return node.getToken().getValue();
         }
 
-        if (node.isUnary() && node.getToken().getType() == OperationType.UNARY_MINUS) {
-            return -evaluateNode(node.getLeft());
+        if (node.isUnary()) {
+            double val = evaluateNode(node.getLeft());
+            return switch (node.getToken().getType()) {
+                case UNARY_MINUS -> -val;
+                case ROOT -> {
+                    if (val < 0) throw new ArithmeticException("Root of negative number");
+                    yield Math.sqrt(val);
+                }
+                default -> 0;
+            };
         }
 
         double left = evaluateNode(node.getLeft());
@@ -202,17 +204,15 @@ public class ExpressionTree {
             case SUBTRACT -> left - right;
             case MULTIPLY -> left * right;
             case POWER -> Math.pow(left, right);
-            case ROOT -> Math.pow(right, 1.0 / left);
             default -> 0;
         };
     }
-
-
 
     public boolean isValid() {
         return isValid;
     }
 
+    @Override
     public String toString() {
         if (root == null) return "";
         return toString(root);
@@ -220,19 +220,11 @@ public class ExpressionTree {
 
     private String toString(ExpressionNode node) {
         if (node == null) return "";
-
-        if (node.isLeaf()) {
-            return node.getToken().toString();
-        }
-
+        if (node.isLeaf()) return node.getToken().toString();
         if (node.isUnary()) {
-            return "-" + toString(node.getLeft());
+            String op = node.getToken().getType() == OperationType.ROOT ? "√" : "-";
+            return op + toString(node.getLeft());
         }
-
-        String left = toString(node.getLeft());
-        String right = toString(node.getRight());
-        String op = node.getToken().getType().getSymbol();
-
-        return "(" + left + " " + op + " " + right + ")";
+        return "(" + toString(node.getLeft()) + " " + node.getToken().getType().getSymbol() + " " + toString(node.getRight()) + ")";
     }
 }

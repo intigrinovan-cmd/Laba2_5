@@ -4,7 +4,6 @@ import com.example.laba2_5.model.ExpressionTree;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 
-
 public class CalculatorController {
     private ExpressionTree expressionTree;
     private String currentExpression;
@@ -15,9 +14,8 @@ public class CalculatorController {
         this.currentExpression = "";
         this.expressionTree = new ExpressionTree("");
         this.currentExpressionProperty = new SimpleStringProperty("");
-        this.currentResultProperty = new SimpleStringProperty("");
+        this.currentResultProperty = new SimpleStringProperty("0");
     }
-
 
     public void appToExpression(String input) {
         currentExpression += input;
@@ -29,7 +27,7 @@ public class CalculatorController {
         currentExpression = "";
         expressionTree = new ExpressionTree("");
         currentExpressionProperty.set("");
-        currentResultProperty.set("");
+        currentResultProperty.set("0");
     }
 
     public void deleteLast() {
@@ -41,6 +39,7 @@ public class CalculatorController {
     }
 
     public void evaluateExpression() {
+        if (currentExpression.isEmpty()) return;
         Double result = evaluate();
         if (result != null) {
             currentResultProperty.set(String.valueOf(result));
@@ -54,14 +53,22 @@ public class CalculatorController {
 
     private Double evaluate() {
         if (expressionTree.isValid()) {
-            return expressionTree.evaluate();
+            try {
+                return expressionTree.evaluate();
+            } catch (Exception e) {
+                return null;
+            }
         }
         return null;
     }
 
     private Double evaluatePartial() {
         if (expressionTree.isValid() && isCompleteExpression()) {
-            return expressionTree.evaluate();
+            try {
+                return expressionTree.evaluate();
+            } catch (Exception e) {
+                return null;
+            }
         }
         return null;
     }
@@ -69,15 +76,16 @@ public class CalculatorController {
     private boolean isCompleteExpression() {
         String expr = currentExpression.trim();
         if (expr.isEmpty()) return false;
-
         char lastChar = expr.charAt(expr.length() - 1);
         return Character.isDigit(lastChar) || lastChar == ')';
     }
 
-
     private void updateDisplay() {
         currentExpressionProperty.set(currentExpression);
-
+        if (currentExpression.isEmpty()) {
+            currentResultProperty.set("0");
+            return;
+        }
         Double partialResult = evaluatePartial();
         if (partialResult != null) {
             currentResultProperty.set(String.valueOf(partialResult));
@@ -86,10 +94,10 @@ public class CalculatorController {
         }
     }
 
-
     public StringProperty getCurrentExpressionProperty() {
         return currentExpressionProperty;
     }
+
     public StringProperty getCurrentResultProperty() {
         return currentResultProperty;
     }
