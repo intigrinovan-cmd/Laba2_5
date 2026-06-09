@@ -1,20 +1,17 @@
 package com.example.laba2_5.controller;
 
-import com.example.laba2_5.model.ExpressionTree;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
+import com.example.calculatorcore.model.ExpressionTree;
+import com.example.laba2_5.view.DisplayView;
 
 public class CalculatorController {
+    private final DisplayView displayView; // Прямая связь с View
     private ExpressionTree expressionTree;
     private String currentExpression;
-    private final StringProperty currentExpressionProperty;
-    private final StringProperty currentResultProperty;
 
-    public CalculatorController() {
+    public CalculatorController(DisplayView displayView) {
+        this.displayView = displayView;
         this.currentExpression = "";
         this.expressionTree = new ExpressionTree("");
-        this.currentExpressionProperty = new SimpleStringProperty("");
-        this.currentResultProperty = new SimpleStringProperty("0");
     }
 
     public void appToExpression(String input) {
@@ -26,8 +23,8 @@ public class CalculatorController {
     public void clearExpression() {
         currentExpression = "";
         expressionTree = new ExpressionTree("");
-        currentExpressionProperty.set("");
-        currentResultProperty.set("0");
+        displayView.updateExpression("");
+        displayView.updateResult("0");
     }
 
     public void deleteLast() {
@@ -42,12 +39,12 @@ public class CalculatorController {
         if (currentExpression.isEmpty()) return;
         Double result = evaluate();
         if (result != null) {
-            currentResultProperty.set(String.valueOf(result));
-            currentExpressionProperty.set(currentExpression + " = " + result);
+            displayView.updateResult(String.valueOf(result));
+            displayView.updateExpression(currentExpression + " = " + result);
             currentExpression = String.valueOf(result);
             expressionTree = new ExpressionTree(currentExpression);
         } else {
-            currentResultProperty.set("Error");
+            displayView.updateResult("Error");
         }
     }
 
@@ -81,24 +78,16 @@ public class CalculatorController {
     }
 
     private void updateDisplay() {
-        currentExpressionProperty.set(currentExpression);
+        displayView.updateExpression(currentExpression);
         if (currentExpression.isEmpty()) {
-            currentResultProperty.set("0");
+            displayView.updateResult("0");
             return;
         }
         Double partialResult = evaluatePartial();
         if (partialResult != null) {
-            currentResultProperty.set(String.valueOf(partialResult));
+            displayView.updateResult(String.valueOf(partialResult));
         } else {
-            currentResultProperty.set("");
+            displayView.updateResult("");
         }
-    }
-
-    public StringProperty getCurrentExpressionProperty() {
-        return currentExpressionProperty;
-    }
-
-    public StringProperty getCurrentResultProperty() {
-        return currentResultProperty;
     }
 }

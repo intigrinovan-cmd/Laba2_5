@@ -1,4 +1,4 @@
-package com.example.laba2_5.model;
+package com.example.calculatorcore.model;
 
 public enum OperationType {
     NUMBER,

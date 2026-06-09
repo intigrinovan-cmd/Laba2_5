@@ -18,7 +18,7 @@ public class CalculatorView {
     public void show() {
         VBox root = new VBox();
         root.setSpacing(10);
-        root.getChildren().addAll(displayView, buttonPanel);
+        root.getChildren().addAll(displayView, buttonPanel.getPanel());
 
         Scene scene = new Scene(root, 350, 450);
 
@@ -27,8 +27,6 @@ public class CalculatorView {
         stage.setResizable(false);
         stage.show();
     }
-
-
 
     public DisplayView getDisplayView() {
         return displayView;

@@ -1,4 +1,4 @@
-package com.example.laba2_5.model;
+package com.example.calculatorcore.model;
 
 import java.util.*;
 
@@ -174,38 +174,7 @@ public class ExpressionTree {
         if (!isValid || root == null) {
             throw new IllegalStateException("Invalid expression");
         }
-        return evaluateNode(root);
-    }
-
-    private double evaluateNode(ExpressionNode node) {
-        if (node == null) return 0;
-
-        if (node.isLeaf() && node.getToken().getType() == OperationType.NUMBER) {
-            return node.getToken().getValue();
-        }
-
-        if (node.isUnary()) {
-            double val = evaluateNode(node.getLeft());
-            return switch (node.getToken().getType()) {
-                case UNARY_MINUS -> -val;
-                case ROOT -> {
-                    if (val < 0) throw new ArithmeticException("Root of negative number");
-                    yield Math.sqrt(val);
-                }
-                default -> 0;
-            };
-        }
-
-        double left = evaluateNode(node.getLeft());
-        double right = evaluateNode(node.getRight());
-
-        return switch (node.getToken().getType()) {
-            case ADD -> left + right;
-            case SUBTRACT -> left - right;
-            case MULTIPLY -> left * right;
-            case POWER -> Math.pow(left, right);
-            default -> 0;
-        };
+        return root.evaluateNode();
     }
 
     public boolean isValid() {
@@ -226,5 +195,36 @@ public class ExpressionTree {
             return op + toString(node.getLeft());
         }
         return "(" + toString(node.getLeft()) + " " + node.getToken().getType().getSymbol() + " " + toString(node.getRight()) + ")";
+    }
+
+    public static class Operation {
+        private final OperationType type;
+        private final double value;
+        private final String stringValue;
+
+        public Operation(OperationType type) {
+            this.type = type;
+            this.value = 0;
+            this.stringValue = type.getSymbol();
+        }
+
+        public Operation(double value) {
+            this.type = OperationType.NUMBER;
+            this.value = value;
+            this.stringValue = String.valueOf(value);
+        }
+
+        public OperationType getType() {
+            return type;
+        }
+
+        public double getValue() {
+            return value;
+        }
+
+        @Override
+        public String toString() {
+            return type == OperationType.NUMBER ? String.valueOf(value) : type.getSymbol();
+        }
     }
 }

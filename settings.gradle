@@ -1,1 +1,2 @@
-rootProject.name = "Laba2_5"
+rootProject.name = 'Laba2_5'
+include 'calculator-core'
